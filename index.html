@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Plántulas Élite del Bajío · Catálogo de plántula de hortalizas</title>
+  <meta name="description" content="Plántula de hortalizas producida en invernadero de alta tecnología en Silao, Guanajuato. Jitomate, tomate, chiles, brócoli, lechuga, pepino, sandía y más. Cotiza por WhatsApp." />
+  <meta name="theme-color" content="#07140d" />
+  <link rel="icon" href="assets/logo.png" />
+  <meta property="og:title" content="Plántulas Élite del Bajío" />
+  <meta property="og:description" content="Cuidando el primer paso, el campo empieza fuerte." />
+  <meta property="og:image" content="assets/mockups.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..800,50..100;1,9..144,300..800,50..100&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div class="grain" aria-hidden="true"></div>
+  <canvas id="views" aria-hidden="true"></canvas>
+
+  <!-- Loader -->
+  <div class="loader" id="loader">
+    <div class="loader-seed"><span></span></div>
+    <p>Germinando…</p>
+  </div>
+
+  <!-- Header -->
+  <header class="nav" id="nav">
+    <a href="#inicio" class="brand">
+      <img src="assets/logo.png" alt="" width="44" height="44" />
+      <span><b>Plántulas Élite</b><small>del Bajío</small></span>
+    </a>
+    <nav class="links">
+      <a href="catalogo.html">Catálogo</a>
+      <a href="#proceso">Proceso</a>
+      <a href="#por-que">Por qué Élite</a>
+      <a href="#temporada">Temporada</a>
+    </nav>
+    <button class="btn btn-quote" id="openCart" aria-label="Abrir lista de cotización">
+      <svg viewBox="0 0 24 24" width="18" height="18"><path d="M4 5h16M4 12h16M4 19h10" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
+      <span>Mi cotización</span>
+      <em id="cartCount">0</em>
+    </button>
+  </header>
+
+  <!-- Hero -->
+  <section class="hero" id="inicio">
+    <canvas id="hero3d" aria-hidden="true"></canvas>
+    <div class="hero-vignette"></div>
+    <div class="hero-content">
+      <p class="eyebrow reveal">Plántula de hortalizas en charola<span>Silao, Guanajuato</span></p>
+      <h1 class="reveal">
+        <span class="line">El campo</span>
+        <span class="line">empieza fuerte.</span>
+      </h1>
+      <p class="lead reveal">Cuidando el primer paso: plántula uniforme, sana y a tiempo, producida en invernadero de alta tecnología en el corazón del Bajío.</p>
+      <div class="hero-cta reveal">
+        <a href="#catalogo" class="btn btn-primary">Ver catálogo <span class="arrow">→</span></a>
+        <a href="#" class="btn btn-ghost wa-link" data-msg="Hola, me interesa cotizar plántula para esta temporada.">
+          <svg class="wa-ico" viewBox="0 0 32 32" width="18" height="18"><path fill="currentColor" d="M16 3C9 3 3.3 8.6 3.3 15.6c0 2.4.7 4.6 1.9 6.6L3 29l7-2.2c1.9 1 4 1.6 6.1 1.6 7 0 12.7-5.7 12.7-12.7S23 3 16 3zm0 23.2c-2 0-3.9-.6-5.5-1.6l-.4-.2-4.1 1.3 1.3-4-.3-.4c-1.1-1.7-1.7-3.6-1.7-5.6C5.3 10 10.1 5.3 16 5.3S26.7 10 26.7 15.8 21.9 26.2 16 26.2zm5.9-7.8c-.3-.2-1.9-.9-2.2-1-.3-.1-.5-.2-.7.2-.2.3-.8 1-1 1.2-.2.2-.4.2-.7.1-.3-.2-1.4-.5-2.6-1.6-1-.9-1.6-1.9-1.8-2.2-.2-.3 0-.5.1-.7l.5-.6c.2-.2.2-.4.3-.6.1-.2 0-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.8s1.2 3.2 1.4 3.5c.2.2 2.4 3.6 5.7 5 .8.3 1.4.5 1.9.7.8.3 1.5.2 2.1.1.6-.1 1.9-.8 2.2-1.5.3-.7.3-1.4.2-1.5-.1-.2-.3-.3-.6-.4z"/></svg>
+          Cotizar por WhatsApp
+        </a>
+      </div>
+    </div>
+    <div class="hero-stats reveal">
+      <div><b data-count="11">0</b><span>cultivares en catálogo</span></div>
+      <div><b><span data-count="2.4" data-dec="1">0</span>M</b><span>plántulas al año</span></div>
+      <div><b>6</b><span>etapas con control total</span></div>
+      <div><b>CFDI</b><span>facturamos cada entrega</span></div>
+    </div>
+  </section>
+
+  <!-- Catálogo -->
+  <section class="section catalog" id="catalogo">
+    <div class="section-head">
+      <p class="kicker reveal">Catálogo</p>
+      <h2 class="reveal">Once cultivares,<br /><em>una sola exigencia.</em></h2>
+      <p class="reveal muted">Gira, explora y arma tu lista. Todos los precios son a cotización: cuéntanos cultivo, volumen y fecha de trasplante y te respondemos por WhatsApp.</p>
+    </div>
+    <div class="grid" id="grid" data-featured="jitomate,serrano,brocoli,sandia"></div>
+    <div class="see-all reveal">
+      <p class="fine">*Días a trasplante y tamaño de charola son referencias; varían según temporada, variedad y necesidades de cada productor.</p>
+      <a href="catalogo.html" class="btn btn-ghost">Ver catálogo completo <span class="arrow">→</span></a>
+    </div>
+  </section>
+
+  <!-- Proceso -->
+  <section class="section process" id="proceso">
+    <div class="section-head">
+      <p class="kicker reveal">Proceso</p>
+      <h2 class="reveal">Del sustrato al surco,<br /><em>nada se deja al azar.</em></h2>
+    </div>
+    <ol class="steps">
+      <li class="reveal"><span class="n">01</span><h3>Semilla y sustrato</h3><p>Recibimos la semilla y preparamos la mezcla de turba, perlita y vermiculita.</p></li>
+      <li class="reveal"><span class="n">02</span><h3>Siembra en charola</h3><p>Sembradora y mezcladora de sustrato para cavidades parejas y germinación uniforme.</p></li>
+      <li class="reveal"><span class="n">03</span><h3>Clima controlado</h3><p>Germinación y crecimiento con temperatura, humedad y luz ajustadas a cada cultivo.</p></li>
+      <li class="reveal"><span class="n">04</span><h3>Fertirriego</h3><p>Programa de nutrición según el cultivar y la etapa de la plántula.</p></li>
+      <li class="reveal"><span class="n">05</span><h3>Sanidad</h3><p>Control biológico y uso racional de agroquímicos: plántula limpia desde el invernadero.</p></li>
+      <li class="reveal"><span class="n">06</span><h3>Selección y entrega</h3><p>Lote etiquetado con cultivar, fecha de siembra y código; entrega a tiempo con CFDI.</p></li>
+    </ol>
+  </section>
+
+  <!-- Por qué -->
+  <section class="section why" id="por-que">
+    <div class="section-head">
+      <p class="kicker reveal">Por qué Élite</p>
+      <h2 class="reveal">No te entregamos charolas.<br /><em>Te acompañamos hasta la cosecha.</em></h2>
+    </div>
+    <div class="why-grid">
+      <article class="reveal">
+        <div class="ico"><svg viewBox="0 0 48 48"><path d="M24 40V20m0 0c0-7 6-12 14-12 0 8-6 12-14 12zm0 4c0-6-5-10-12-10 0 7 5 10 12 10z" /></svg></div>
+        <h3>Calidad uniforme</h3>
+        <p>Controlamos clima, nutrición y sanidad todo el año, no solo en temporada favorable. Cada charola, pareja.</p>
+      </article>
+      <article class="reveal">
+        <div class="ico"><svg viewBox="0 0 48 48"><path d="M24 6l15 6v11c0 9-6 16-15 19-9-3-15-10-15-19V12z" /><path d="M17 24l5 5 9-10" /></svg></div>
+        <h3>Sanidad garantizada</h3>
+        <p>Control biológico desde el invernadero para llegar al campo con plántula limpia y baja carga patogénica.</p>
+      </article>
+      <article class="reveal">
+        <div class="ico"><svg viewBox="0 0 48 48"><rect x="7" y="10" width="34" height="31" rx="4" /><path d="M7 19h34M16 6v8M32 6v8M15 27h4M22 27h4M29 27h4M15 33h4M22 33h4" /></svg></div>
+        <h3>Entregas a tiempo</h3>
+        <p>Programamos siembras con los picos del Bajío para que tu plántula esté lista el día que la necesitas.</p>
+      </article>
+      <article class="reveal">
+        <div class="ico"><svg viewBox="0 0 48 48"><path d="M10 8h20l8 8v24H10z" /><path d="M30 8v8h8M16 24h16M16 30h16M16 36h10" /></svg></div>
+        <h3>Asesoría + manual técnico</h3>
+        <p>Seguimiento del trasplante a la cosecha y un manual de manejo, nutrición y agroquímicos para tu cultivo.</p>
+      </article>
+    </div>
+    <figure class="mockups reveal">
+      <img src="assets/mockups.jpg" alt="Charolas con etiqueta de trazabilidad, documentación CFDI, invernadero y uniforme de Plántulas Élite del Bajío" loading="lazy" />
+      <figcaption>Etiqueta con cultivar, fecha de siembra, lote y QR de trazabilidad en cada charola.</figcaption>
+    </figure>
+  </section>
+
+  <!-- Temporada -->
+  <section class="section season" id="temporada">
+    <div class="season-wrap">
+      <div class="section-head">
+        <p class="kicker reveal">Temporada</p>
+        <h2 class="reveal">La temporada<br /><em>no espera.</em></h2>
+        <p class="reveal muted">En el Bajío la demanda se dispara en marzo, abril, mayo y octubre. Aparta tu siembra con anticipación y asegura tu fecha de trasplante.</p>
+        <a href="#" class="btn btn-primary reveal wa-link" data-msg="Hola, quiero apartar plántula para la próxima temporada.">Apartar mi fecha <span class="arrow">→</span></a>
+      </div>
+      <div class="chart reveal" id="chart" aria-label="Demanda de plántula por mes en el Bajío"></div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="cta" id="contacto">
+    <div class="cta-inner">
+      <img src="assets/logo.png" alt="Logotipo Plántulas Élite del Bajío" class="cta-logo reveal" width="140" height="140" loading="lazy" />
+      <h2 class="reveal">¿Cuántas plántulas<br /><em>necesitas esta temporada?</em></h2>
+      <p class="reveal muted">Desde pedidos pequeños hasta proyectos de millones de plantas, con el mismo cuidado.</p>
+      <div class="hero-cta reveal center">
+        <a href="#" class="btn btn-wa wa-link" data-msg="Hola, me interesa cotizar plántula. ¿Me pueden apoyar?">
+          <svg class="wa-ico" viewBox="0 0 32 32" width="20" height="20"><use href="#wa" /></svg>
+          Escríbenos por WhatsApp
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div>
+      <b>Plántulas Élite del Bajío, S.P.R. de R.L.</b>
+      <p>Carretera León–Silao km 8.5, Rancho El Mezquital, Los Sauces,<br />Silao de la Victoria, Guanajuato, C.P. 36100</p>
+    </div>
+    <div class="foot-r">
+      <p class="slogan">“Cuidando el primer paso, el campo empieza fuerte.”</p>
+      <p class="muted small">© <span id="year"></span> Plántulas Élite del Bajío</p>
+    </div>
+  </footer>
+
+  <!-- WhatsApp flotante -->
+  <a href="#" class="wa-float wa-link" data-msg="Hola, me interesa cotizar plántula." aria-label="Cotizar por WhatsApp">
+    <svg viewBox="0 0 32 32" width="28" height="28"><use href="#wa" /></svg>
+  </a>
+
+  <!-- Modal detalle -->
+  <div class="modal" id="modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+    <div class="modal-bg" data-close></div>
+    <div class="modal-card">
+      <button class="close" data-close aria-label="Cerrar">×</button>
+      <div class="modal-3d">
+        <canvas id="modal3d"></canvas>
+        <div class="tags"><span>Plántula</span><span class="arrow">→</span><span id="mHarvest">Cosecha</span></div>
+        <p class="hint">Arrastra para girar</p>
+      </div>
+      <div class="modal-info">
+        <p class="kicker" id="mGroup"></p>
+        <h3 id="mTitle"></h3>
+        <p class="sci" id="mSci"></p>
+        <p id="mDesc"></p>
+        <dl class="specs">
+          <div><dt>Variedades</dt><dd id="mTypes"></dd></div>
+          <div><dt>Días a trasplante*</dt><dd id="mDays"></dd></div>
+          <div><dt>Charola*</dt><dd id="mTray"></dd></div>
+          <div><dt>Precio</dt><dd>A cotización</dd></div>
+        </dl>
+        <label class="qty-label">¿Cuántas plántulas?</label>
+        <div class="qty" id="mQty">
+          <button data-q="1000">1,000</button>
+          <button data-q="5000" class="on">5,000</button>
+          <button data-q="10000">10,000</button>
+          <button data-q="50000">50,000+</button>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-primary" id="mAdd">Agregar a mi cotización</button>
+          <a href="#" class="btn btn-wa" id="mWa"><svg viewBox="0 0 32 32" width="18" height="18"><use href="#wa" /></svg> Cotizar ahora</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Drawer cotización -->
+  <aside class="drawer" id="drawer" aria-hidden="true">
+    <div class="drawer-bg" data-dclose></div>
+    <div class="drawer-panel">
+      <header>
+        <h3>Mi cotización</h3>
+        <button class="close" data-dclose aria-label="Cerrar">×</button>
+      </header>
+      <ul class="cart" id="cartList"></ul>
+      <p class="empty" id="cartEmpty">Aún no agregas cultivos. Explora el catálogo y presiona <b>＋</b> en cada tarjeta.</p>
+      <form class="cart-form" id="cartForm">
+        <label>Nombre<input name="nombre" placeholder="Tu nombre" autocomplete="name" /></label>
+        <label>Municipio / rancho<input name="lugar" placeholder="Ej. Irapuato, Gto." /></label>
+        <label>Fecha estimada de trasplante<input name="fecha" type="month" /></label>
+        <label>Notas (variedad, tipo de charola…)<textarea name="notas" rows="2" placeholder="Opcional"></textarea></label>
+        <button class="btn btn-wa full" type="submit"><svg viewBox="0 0 32 32" width="18" height="18"><use href="#wa" /></svg> Enviar cotización por WhatsApp</button>
+      </form>
+    </div>
+  </aside>
+
+  <div class="toast" id="toast"></div>
+
+  <svg width="0" height="0" style="position:absolute">
+    <symbol id="wa" viewBox="0 0 32 32"><path fill="currentColor" d="M16 3C9 3 3.3 8.6 3.3 15.6c0 2.4.7 4.6 1.9 6.6L3 29l7-2.2c1.9 1 4 1.6 6.1 1.6 7 0 12.7-5.7 12.7-12.7S23 3 16 3zm0 23.2c-2 0-3.9-.6-5.5-1.6l-.4-.2-4.1 1.3 1.3-4-.3-.4c-1.1-1.7-1.7-3.6-1.7-5.6C5.3 10 10.1 5.3 16 5.3S26.7 10 26.7 15.8 21.9 26.2 16 26.2zm5.9-7.8c-.3-.2-1.9-.9-2.2-1-.3-.1-.5-.2-.7.2-.2.3-.8 1-1 1.2-.2.2-.4.2-.7.1-.3-.2-1.4-.5-2.6-1.6-1-.9-1.6-1.9-1.8-2.2-.2-.3 0-.5.1-.7l.5-.6c.2-.2.2-.4.3-.6.1-.2 0-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.8s1.2 3.2 1.4 3.5c.2.2 2.4 3.6 5.7 5 .8.3 1.4.5 1.9.7.8.3 1.5.2 2.1.1.6-.1 1.9-.8 2.2-1.5.3-.7.3-1.4.2-1.5-.1-.2-.3-.3-.6-.4z"/></symbol>
+  </svg>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
