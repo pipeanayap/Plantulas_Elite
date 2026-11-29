@@ -2,7 +2,11 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { buildSeedling, buildHarvest, buildTray, SPECIES_KEYS } from './plants.js';
-import { CROPS, GROUPS, WHATSAPP } from './data.js';
+import { CROPS, GROUPS } from './data.js';
+import { cart, waUrl, grid } from './ui.js';
+
+// Dejar que el navegador pinte el texto y las tarjetas antes de construir las escenas 3D.
+await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -185,49 +189,10 @@ const hero = (() => {
     }
     p.needsUpdate = true;
     renderer.render(scene, camera);
+    if (!canvas.classList.contains('ready')) canvas.classList.add('ready');
   }
   return { render, renderer, scene, camera };
 })();
-
-/* ============ CATÁLOGO ============ */
-const grid = $('#grid');
-// En el inicio solo se muestran los destacados (data-featured); en catalogo.html, todos.
-const featured = grid.dataset.featured?.split(',');
-const shown = featured ? featured.map((k) => CROPS.find((c) => c.key === k)) : CROPS;
-shown.forEach((c, i) => {
-  const el = document.createElement('article');
-  el.className = 'card reveal';
-  el.dataset.key = c.key;
-  el.dataset.group = c.group;
-  el.style.transitionDelay = `${(i % 4) * 0.08}s`;
-  el.innerHTML = `
-    ${featured ? '' : `<span class="idx">${String(CROPS.indexOf(c) + 1).padStart(2, '0')}</span>`}
-    <span class="badge">${GROUPS[c.group]}</span>
-    <div class="view"></div>
-    <div class="body">
-      <h3>${c.name}</h3>
-      <p class="sci">${c.sci}</p>
-      <div class="chips"><span>${c.days} días a trasplante</span><span>Charola de ${c.tray}</span></div>
-      <div class="row">
-        <span class="price">Precio <b>a cotización</b></span>
-        <button class="add" aria-label="Agregar ${c.name} a la cotización">＋</button>
-      </div>
-    </div>`;
-  grid.appendChild(el);
-});
-
-const filters = $('#filters');
-if (filters) [['all', 'Todos'], ...Object.entries(GROUPS)].forEach(([k, label], i) => {
-  const b = document.createElement('button');
-  b.textContent = label;
-  b.dataset.f = k;
-  if (!i) b.classList.add('on');
-  b.onclick = () => {
-    $$('button', filters).forEach((x) => x.classList.toggle('on', x === b));
-    $$('.card', grid).forEach((card) => card.classList.toggle('hidden', k !== 'all' && card.dataset.group !== k));
-  };
-  filters.appendChild(b);
-});
 
 /* Vistas 3D de tarjetas: un renderer fuera de pantalla dibuja cada vista visible y la copia
    a un <canvas> 2D dentro de su tarjeta, así la planta se desplaza junto con la tarjeta al hacer scroll. */
@@ -238,7 +203,31 @@ const cardsGL = (() => {
   let bufW = 0, bufH = 0;
   const views = [];
   const visible = new Set();
-  const io = new IntersectionObserver((entries) => entries.forEach((e) => (e.isIntersecting ? visible.add(e.target.__v) : visible.delete(e.target.__v))), { rootMargin: '120px 0px' });
+  // La planta de cada tarjeta se construye la primera vez que la tarjeta se acerca a la pantalla.
+  const build = (v, i) => {
+    const scene = new THREE.Scene();
+    scene.environment = renderer.envMap;
+    addLights(scene);
+    const plant = buildSeedling(v.card.dataset.key, 100 + i);
+    const holder = new THREE.Group();
+    holder.add(plant);
+    holder.rotation.y = Math.random() * Math.PI * 2;
+    scene.add(holder);
+    const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 50);
+    const f = frame(plant, camera, { pad: 1.0 });
+    f.center.y += 0.04;
+    Object.assign(v, { scene, camera, plant, holder, f });
+  };
+  const io = new IntersectionObserver(
+    (entries) =>
+      entries.forEach((e) => {
+        const v = e.target.__v;
+        if (!e.isIntersecting) return visible.delete(v);
+        if (!v.scene) build(v, v.i);
+        visible.add(v);
+      }),
+    { rootMargin: '300px 0px' }
+  );
   const ro = new ResizeObserver((entries) => {
     for (const e of entries) {
       const v = e.target.__v;
@@ -251,22 +240,10 @@ const cardsGL = (() => {
     if (mw !== bufW || mh !== bufH) { bufW = mw; bufH = mh; renderer.setSize(bufW, bufH, false); }
   });
   $$('.card', grid).forEach((card, i) => {
-    const key = card.dataset.key;
-    const scene = new THREE.Scene();
-    scene.environment = renderer.envMap;
-    addLights(scene);
-    const plant = buildSeedling(key, 100 + i);
-    const holder = new THREE.Group();
-    holder.add(plant);
-    scene.add(holder);
-    const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 50);
-    const f = frame(plant, camera, { pad: 1.0 });
-    f.center.y += 0.04;
-    holder.rotation.y = Math.random() * Math.PI * 2;
     const el = $('.view', card);
     const cv = document.createElement('canvas');
     el.appendChild(cv);
-    const v = { card, el, canvas: cv, ctx: cv.getContext('2d'), w: 1, h: 1, scene, camera, plant, holder, f, hover: 0, hoverT: 0, mx: 0, my: 0 };
+    const v = { card, el, i, canvas: cv, ctx: cv.getContext('2d'), w: 1, h: 1, scene: null, drawn: false, hover: 0, hoverT: 0, mx: 0, my: 0 };
     el.__v = v;
     io.observe(el);
     ro.observe(el);
@@ -307,6 +284,7 @@ const cardsGL = (() => {
       const sh = v.canvas.height, sw = v.canvas.width;
       v.ctx.clearRect(0, 0, sw, sh);
       v.ctx.drawImage(gl, 0, gl.height - sh, sw, sh, 0, 0, sw, sh);
+      if (!v.drawn) { v.drawn = true; v.canvas.classList.add('ready'); }
     }
   }
   return { render, set paused(p) { paused = p; } };
@@ -447,144 +425,9 @@ const modal = (() => {
   return { show, render };
 })();
 
-/* ============ COTIZACIÓN ============ */
-function waUrl(text) {
-  return `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(text)}`;
-}
-$$('.wa-link').forEach((a) => {
-  a.href = waUrl(a.dataset.msg);
-  a.target = '_blank';
-  a.rel = 'noopener';
-});
-
-const cart = (() => {
-  let items = [];
-  try { items = JSON.parse(localStorage.getItem('peb-cart') || '[]'); } catch { items = []; }
-  const list = $('#cartList'), empty = $('#cartEmpty'), count = $('#cartCount'), drawer = $('#drawer');
-  const save = () => { try { localStorage.setItem('peb-cart', JSON.stringify(items)); } catch {} };
-  function draw() {
-    list.innerHTML = '';
-    items.forEach((it, i) => {
-      const c = CROPS.find((x) => x.key === it.key);
-      const li = document.createElement('li');
-      li.innerHTML = `<div><b>${c.name}</b><small>${c.tray}</small></div>
-        <input type="number" min="100" step="100" value="${it.qty}" aria-label="Cantidad de plántulas de ${c.name}" />
-        <button class="rm" aria-label="Quitar ${c.name}">✕</button>`;
-      $('input', li).addEventListener('change', (e) => { it.qty = Math.max(100, +e.target.value || 100); save(); });
-      $('.rm', li).addEventListener('click', () => { items.splice(i, 1); save(); draw(); });
-      list.appendChild(li);
-    });
-    empty.style.display = items.length ? 'none' : 'block';
-    count.textContent = items.length;
-    $$('.card').forEach((card) => $('.add', card).classList.toggle('in', items.some((x) => x.key === card.dataset.key)));
-  }
-  function add(key, qty = 5000) {
-    const ex = items.find((x) => x.key === key);
-    if (ex) ex.qty = qty;
-    else items.push({ key, qty });
-    save();
-    draw();
-    count.classList.remove('bump');
-    void count.offsetWidth;
-    count.classList.add('bump');
-    toast(`${CROPS.find((x) => x.key === key).name} agregado a tu cotización`);
-  }
-  function openDrawer() { drawer.classList.add('open'); drawer.setAttribute('aria-hidden', 'false'); document.body.classList.add('lock'); }
-  function closeDrawer() { drawer.classList.remove('open'); drawer.setAttribute('aria-hidden', 'true'); document.body.classList.remove('lock'); }
-  $('#openCart').addEventListener('click', openDrawer);
-  $$('[data-dclose]').forEach((b) => b.addEventListener('click', closeDrawer));
-  addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDrawer(); });
-  $('#cartForm').addEventListener('submit', (e) => {
-    e.preventDefault();
-    const fd = new FormData(e.target);
-    if (!items.length) { toast('Agrega al menos un cultivo'); return; }
-    const lines = items.map((it) => `• ${CROPS.find((x) => x.key === it.key).name}: ${Number(it.qty).toLocaleString('es-MX')} plántulas`);
-    let msg = `Hola, quiero cotizar plántula 🌱\n\n${lines.join('\n')}`;
-    if (fd.get('fecha')) {
-      const [y, m] = fd.get('fecha').split('-');
-      const mes = new Date(+y, +m - 1, 1).toLocaleDateString('es-MX', { month: 'long', year: 'numeric' });
-      msg += `\n\nTrasplante estimado: ${mes}`;
-    }
-    if (fd.get('lugar')) msg += `\nUbicación: ${fd.get('lugar')}`;
-    if (fd.get('notas')) msg += `\nNotas: ${fd.get('notas')}`;
-    if (fd.get('nombre')) msg += `\n\n— ${fd.get('nombre')}`;
-    window.open(waUrl(msg), '_blank');
-  });
-  draw();
-  return { add, open: openDrawer };
-})();
-
-let toastT;
-function toast(msg) {
-  const t = $('#toast');
-  t.textContent = msg;
-  t.classList.add('show');
-  clearTimeout(toastT);
-  toastT = setTimeout(() => t.classList.remove('show'), 2200);
-}
-
-grid.addEventListener('click', (e) => {
-  const card = e.target.closest('.card');
-  if (!card) return;
-  if (e.target.closest('.add')) { cart.add(card.dataset.key); return; }
-  modal.show(card.dataset.key);
-});
-
-/* ============ TEMPORADA ============ */
-(() => {
-  const months = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
-  const lvl = [0.75, 0.75, 1, 1, 1, 0.6, 0.42, 0.75, 0.75, 1, 0.75, 0.6]; // muy alta / alta / media-alta / media
-  const now = new Date().getMonth();
-  if (!$('#chart')) return;
-  $('#chart').innerHTML = months
-    .map((m, i) => `<div class="bar${lvl[i] === 1 ? ' peak' : ''}${i === now ? ' now' : ''}" title="${m}"><i data-h="${lvl[i] * 100}"></i><span>${m}</span></div>`)
-    .join('');
-})();
-
-/* ============ ANIMACIONES DE SCROLL ============ */
-const io = new IntersectionObserver(
-  (entries) =>
-    entries.forEach((e) => {
-      if (!e.isIntersecting) return;
-      e.target.classList.add('in');
-      if (e.target.id === 'chart') $$('i', e.target).forEach((b, i) => setTimeout(() => (b.style.height = `calc(${b.dataset.h}% - 30px)`), i * 60));
-      $$('[data-count]', e.target).forEach(countUp);
-      io.unobserve(e.target);
-    }),
-  { threshold: 0.15, rootMargin: '0px 0px -40px 0px' }
-);
-$$('.reveal, .steps li').forEach((el) => io.observe(el));
-
-function countUp(el) {
-  const to = parseFloat(el.dataset.count), dec = +(el.dataset.dec || 0);
-  const t0 = performance.now();
-  const step = (now) => {
-    const k = Math.min(1, (now - t0) / 1600);
-    el.textContent = (to * (1 - Math.pow(1 - k, 3))).toFixed(dec);
-    if (k < 1) requestAnimationFrame(step);
-  };
-  requestAnimationFrame(step);
-}
-
-// tarjetas "por qué" con inclinación
-$$('.tilt').forEach((el) => {
-  el.addEventListener('pointermove', (e) => {
-    const r = el.getBoundingClientRect();
-    const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
-    el.style.transform = `perspective(800px) rotateY(${x * 8}deg) rotateX(${-y * 8}deg) translateY(-4px)`;
-  });
-  el.addEventListener('pointerleave', () => (el.style.transform = ''));
-});
-
-// nav: se oculta al bajar, aparece al subir
-let lastY = 0;
-addEventListener('scroll', () => {
-  const y = scrollY;
-  $('#nav').classList.toggle('hide', y > lastY && y > 300);
-  lastY = y;
-}, { passive: true });
-
-$('#year').textContent = new Date().getFullYear();
+// Fichas pedidas desde ui.js (incluso si se tocaron antes de que cargara el 3D)
+addEventListener('open-crop', (e) => { window.__pendingCrop = null; modal.show(e.detail); });
+if (window.__pendingCrop) { modal.show(window.__pendingCrop); window.__pendingCrop = null; }
 
 /* ============ LOOP ============ */
 let last = 0;
@@ -598,7 +441,3 @@ function loop() {
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-setTimeout(() => {
-  $('#loader')?.classList.add('done');
-  $$('.hero .reveal').forEach((el) => el.classList.add('in'));
-}, 500);
