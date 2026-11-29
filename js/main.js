@@ -50,8 +50,9 @@ function frame(obj, camera, { pad = 1.2, lift = 0 } = {}) {
   const size = box.getSize(new THREE.Vector3());
   const center = box.getCenter(new THREE.Vector3());
   const fov = THREE.MathUtils.degToRad(camera.fov);
-  const dist = (Math.max(size.y, size.x / camera.aspect, size.z) * pad) / (2 * Math.tan(fov / 2));
-  return { center: center.add(new THREE.Vector3(0, lift, 0)), dist: dist + size.z * 0.5 };
+  // distancia de cámara para que el objeto quepa con la proporción dada (ancho/alto)
+  const distFor = (aspect) => (Math.max(size.y, Math.max(size.x, size.z) / aspect) * pad) / (2 * Math.tan(fov / 2)) + size.z * 0.5;
+  return { center: center.add(new THREE.Vector3(0, lift, 0)), dist: distFor(camera.aspect), distFor };
 }
 const easeOutBack = (x) => { const c1 = 1.5, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
 
@@ -228,12 +229,27 @@ if (filters) [['all', 'Todos'], ...Object.entries(GROUPS)].forEach(([k, label], 
   filters.appendChild(b);
 });
 
-/* Vistas 3D de tarjetas: un solo renderer con scissor */
+/* Vistas 3D de tarjetas: un renderer fuera de pantalla dibuja cada vista visible y la copia
+   a un <canvas> 2D dentro de su tarjeta, así la planta se desplaza junto con la tarjeta al hacer scroll. */
 const cardsGL = (() => {
-  const canvas = $('#views');
-  const renderer = makeRenderer(canvas, { alpha: true });
+  const renderer = makeRenderer(document.createElement('canvas'), { alpha: true });
   renderer.setClearColor(0x000000, 0);
+  const gl = renderer.domElement;
+  let bufW = 0, bufH = 0;
   const views = [];
+  const visible = new Set();
+  const io = new IntersectionObserver((entries) => entries.forEach((e) => (e.isIntersecting ? visible.add(e.target.__v) : visible.delete(e.target.__v))), { rootMargin: '120px 0px' });
+  const ro = new ResizeObserver((entries) => {
+    for (const e of entries) {
+      const v = e.target.__v;
+      v.w = Math.max(1, Math.round(e.contentRect.width));
+      v.h = Math.max(1, Math.round(e.contentRect.height));
+      v.canvas.width = Math.round(v.w * DPR);
+      v.canvas.height = Math.round(v.h * DPR);
+    }
+    const mw = Math.max(...views.map((v) => v.w || 1)), mh = Math.max(...views.map((v) => v.h || 1));
+    if (mw !== bufW || mh !== bufH) { bufW = mw; bufH = mh; renderer.setSize(bufW, bufH, false); }
+  });
   $$('.card', grid).forEach((card, i) => {
     const key = card.dataset.key;
     const scene = new THREE.Scene();
@@ -247,7 +263,13 @@ const cardsGL = (() => {
     const f = frame(plant, camera, { pad: 1.0 });
     f.center.y += 0.04;
     holder.rotation.y = Math.random() * Math.PI * 2;
-    const v = { card, el: $('.view', card), scene, camera, plant, holder, f, hover: 0, hoverT: 0, spin: 0.25, mx: 0, my: 0 };
+    const el = $('.view', card);
+    const cv = document.createElement('canvas');
+    el.appendChild(cv);
+    const v = { card, el, canvas: cv, ctx: cv.getContext('2d'), w: 1, h: 1, scene, camera, plant, holder, f, hover: 0, hoverT: 0, mx: 0, my: 0 };
+    el.__v = v;
+    io.observe(el);
+    ro.observe(el);
     card.addEventListener('pointerenter', () => (v.hoverT = 1));
     card.addEventListener('pointerleave', () => { v.hoverT = 0; v.mx = 0; v.my = 0; });
     card.addEventListener('pointermove', (e) => {
@@ -261,40 +283,33 @@ const cardsGL = (() => {
   });
 
   let paused = false;
-  function resize() {
-    renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
-  }
-  addEventListener('resize', resize);
-  resize();
 
   function render(t, dt) {
-    if (paused) return;
-    const W = canvas.clientWidth, H = canvas.clientHeight;
-    renderer.setScissorTest(false);
-    renderer.clear();
+    if (paused || !bufW) return;
     renderer.setScissorTest(true);
-    for (const v of views) {
-      const r = v.el.getBoundingClientRect();
-      if (r.bottom < 0 || r.top > H || r.width === 0 || v.card.classList.contains('hidden')) continue;
-      const op = parseFloat(getComputedStyle(v.card).opacity);
-      if (op < 0.05) continue;
+    for (const v of visible) {
       v.hover += (v.hoverT - v.hover) * 0.08;
       v.holder.rotation.y += dt * (0.25 + v.hover * 0.9);
       v.holder.rotation.x += (v.my * 0.25 - v.holder.rotation.x) * 0.08;
       v.plant.userData.update(t, 1 + v.hover * 2.5);
       const cam = v.camera;
-      cam.aspect = r.width / r.height;
-      const d = v.f.dist * (1 - v.hover * 0.12);
+      cam.aspect = v.w / v.h;
+      // el modelo gira, así que usamos el lado más ancho (x o z) para que nunca se corte
+      const d = Math.max(v.f.dist, v.f.distFor(cam.aspect)) * (1 - v.hover * 0.12);
       cam.position.set(v.f.center.x + v.mx * 0.4, v.f.center.y + d * 0.22, v.f.center.z + d);
       cam.lookAt(v.f.center.x, v.f.center.y + v.hover * 0.12, v.f.center.z);
       cam.updateProjectionMatrix();
-      const bottom = H - r.bottom;
-      renderer.setViewport(r.left, bottom, r.width, r.height);
-      renderer.setScissor(r.left, bottom, r.width, r.height);
+      // WebGL dibuja desde abajo-izquierda: la vista queda en la franja inferior del buffer
+      renderer.setViewport(0, 0, v.w, v.h);
+      renderer.setScissor(0, 0, v.w, v.h);
+      renderer.clear();
       renderer.render(v.scene, cam);
+      const sh = v.canvas.height, sw = v.canvas.width;
+      v.ctx.clearRect(0, 0, sw, sh);
+      v.ctx.drawImage(gl, 0, gl.height - sh, sw, sh, 0, 0, sw, sh);
     }
   }
-  return { render, set paused(p) { paused = p; if (p) { renderer.setScissorTest(false); renderer.clear(); } } };
+  return { render, set paused(p) { paused = p; } };
 })();
 
 /* ============ MODAL ============ */
