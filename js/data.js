@@ -1,5 +1,5 @@
 // ⚠️ Cambia este número por el WhatsApp real (formato internacional, sin + ni espacios).
-export const WHATSAPP = '524770000000';
+export const WHATSAPP = '524777996516';
 
 export const GROUPS = {
   solanaceas: 'Jitomate y tomate',
